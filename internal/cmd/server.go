@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/charmbracelet/crush/internal/config"
@@ -127,9 +126,9 @@ started this way does not reap itself or its workspaces when idle.
 // error. A server has no terminal to lose, so SIGHUP reloads config here
 // instead of stopping it, and is ignored once a stop has begun.
 func awaitStop(ctx context.Context, srv *server.Server, errch <-chan error) error {
-	signal.Reset(syscall.SIGHUP)
+	signal.Reset(signalHangup)
 	hupch := make(chan os.Signal, 1)
-	signal.Notify(hupch, syscall.SIGHUP)
+	signal.Notify(hupch, signalHangup)
 	defer signal.Stop(hupch)
 
 	for {
@@ -145,7 +144,7 @@ func awaitStop(ctx context.Context, srv *server.Server, errch <-chan error) erro
 			// On its own, the deferred Stop would give SIGHUP back its
 			// default action, and a late one (the terminal closing after
 			// Ctrl+C, say) would kill the process mid-shutdown.
-			signal.Ignore(syscall.SIGHUP)
+			signal.Ignore(signalHangup)
 			slog.Info("Received termination signal...")
 			return nil
 		case err := <-errch:

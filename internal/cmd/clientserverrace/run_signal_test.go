@@ -1,3 +1,5 @@
+//go:build !js
+
 package clientserverrace_test
 
 import (

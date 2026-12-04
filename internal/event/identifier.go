@@ -6,8 +6,6 @@ import (
 	"encoding/hex"
 	"fmt"
 	"net"
-
-	"github.com/denisbrodbeck/machineid"
 )
 
 var distinctId string
@@ -18,7 +16,7 @@ const (
 )
 
 func getDistinctId() string {
-	if id, err := machineid.ProtectedID(hashKey); err == nil {
+	if id, err := machineProtectedID(hashKey); err == nil {
 		return id
 	}
 	if macAddr, err := getMacAddr(); err == nil {

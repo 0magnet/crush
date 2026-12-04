@@ -584,7 +584,7 @@ const (
 
 // DefaultCoreutils is the coreutils mode used when the configuration does
 // not specify one.
-const DefaultCoreutils = CoreutilsAuto
+const DefaultCoreutils = defaultCoreutils
 
 // GetCoreutils returns the configured coreutils mode, or DefaultCoreutils
 // when it is not set. Callers pass the result to the shell surfaces.

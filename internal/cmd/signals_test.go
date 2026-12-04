@@ -13,7 +13,7 @@ import (
 func TestSignalExitCode(t *testing.T) {
 	t.Parallel()
 
-	for sig, want := range map[os.Signal]int{os.Interrupt: 130, syscall.SIGHUP: 129, syscall.SIGTERM: 143} {
+	for sig, want := range map[os.Signal]int{os.Interrupt: 130, signalHangup: 129, syscall.SIGTERM: 143} {
 		ctx, cancel := context.WithCancelCause(t.Context())
 		cancel(signalError{sig})
 		require.Equal(t, want, signalExitCode(ctx), "exit status for %v", sig)

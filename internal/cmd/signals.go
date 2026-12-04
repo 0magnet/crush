@@ -13,7 +13,7 @@ import (
 // console as SIGTERM), and SIGHUP from a closed terminal. The server reads
 // SIGHUP as a config reload instead; see awaitStop.
 func terminationSignals() []os.Signal {
-	return []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP}
+	return []os.Signal{os.Interrupt, syscall.SIGTERM, signalHangup}
 }
 
 // notifyContext is signal.NotifyContext, except that the context's cause

@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"syscall"
 
 	"github.com/charmbracelet/crush/internal/fsext"
 	powernap "github.com/charmbracelet/x/powernap/pkg/lsp"
@@ -302,7 +301,7 @@ func observe(root *os.Root, name string) (snapshot, error) {
 	}
 	// Non-blocking, in case a FIFO took the file's place since the Lstat;
 	// the identity check then refuses it before anything is read.
-	f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	f, err := root.OpenFile(name, os.O_RDONLY|openNonblock, 0)
 	if err != nil {
 		return snapshot{}, err
 	}

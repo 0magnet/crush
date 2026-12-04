@@ -19,7 +19,7 @@ import (
 var (
 	pragmas = map[string]string{
 		"foreign_keys":  "ON",
-		"journal_mode":  "WAL",
+		"journal_mode":  journalMode,
 		"page_size":     "4096",
 		"temp_store":    "MEMORY",
 		"cache_size":    "-8000",
