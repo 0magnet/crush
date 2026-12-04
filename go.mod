@@ -15,6 +15,7 @@ require (
 	charm.land/turtle/shcoreutils v0.2.2
 	charm.land/x/nerdfont v0.1.0
 	charm.land/x/vcr v0.1.1
+	github.com/0magnet/bottle v0.0.1-0.20261128194400-933074d2002b
 	github.com/JohannesKaufmann/html-to-markdown v1.6.0
 	github.com/MakeNowJust/heredoc v1.0.0
 	github.com/Microsoft/go-winio v0.6.4

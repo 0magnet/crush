@@ -155,10 +155,12 @@ crush --continue
 		// Bail out before loading config or reporting anything when there is
 		// no terminal to draw on, e.g. package manager validators that run
 		// the binary with redirected streams and no console.
-		if !hasTerminal(term.IsTerminal, os.Stdin.Fd(), os.Stdout.Fd()) {
+		tty, ok := tuiTerminalOpen()
+		if !ok {
 			fmt.Fprintln(cmd.ErrOrStderr(), "Crush needs an interactive terminal. Use `crush run` for non-interactive use.")
 			return nil
 		}
+		defer tty.close()
 
 		sessionID, _ := cmd.Flags().GetString("session")
 		continueLast, _ := cmd.Flags().GetBool("continue")
@@ -193,10 +195,13 @@ crush --continue
 		browser.Stdout = nil
 		program := tea.NewProgram(
 			model,
-			tea.WithEnvironment(env),
-			tea.WithContext(cmd.Context()),
-			tea.WithFilter(inputFilter.Filter),
+			append([]tea.ProgramOption{
+				tea.WithEnvironment(env),
+				tea.WithContext(cmd.Context()),
+				tea.WithFilter(inputFilter.Filter),
+			}, tty.programOptions()...)...,
 		)
+		tty.programAttach(program)
 		model.SetProgram(program)
 		go ws.Subscribe(program)
 
