@@ -55,3 +55,6 @@ completions/crush.*sh
 .prettierignore
 .task
 /docs-site
+
+# scripts/build-wasm.sh output
+/build/
