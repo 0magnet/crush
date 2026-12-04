@@ -1,3 +1,5 @@
+//go:build !tinygo
+
 package event
 
 // These tests verify that the Error function correctly handles various
