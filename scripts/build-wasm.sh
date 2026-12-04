@@ -28,8 +28,16 @@ func readAll() (string, error) { return "", errNoClipboard }
 func writeAll(string) error { return errNoClipboard }
 EOF
 fi
+# The version is the commit, dirty only when a tracked file differs: Go's
+# own VCS stamp would call every build dirty for the untracked vendor/.
+commit=$(git rev-parse HEAD)
+version="0magnet-$(git rev-parse --short=12 HEAD)"
+git diff --quiet HEAD -- . ':!vendor' || version="$version-dirty"
+pkg=github.com/charmbracelet/crush/internal/version
 mkdir -p "$out"
-GOOS=js GOARCH=wasm go build -mod=vendor -trimpath -tags sqlite3_dotlk -ldflags='-s -w' -o "$out/crush.wasm" .
+GOOS=js GOARCH=wasm go build -mod=vendor -trimpath -buildvcs=false -tags sqlite3_dotlk \
+	-ldflags="-s -w -X $pkg.Version=$version -X $pkg.Commit=$commit -X $pkg.BuildID=$commit" \
+	-o "$out/crush.wasm" .
 gzip -9 -n -f "$out/crush.wasm"
 (cd "$out" && sha256sum crush.wasm.gz >crush.wasm.gz.sha256)
 cp LICENSE.md "$out/crush.LICENSE.md"
