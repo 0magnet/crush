@@ -214,18 +214,20 @@ func ExpandPath(path string, store *config.ConfigStore) string {
 	return path
 }
 
-// loadContextFiles loads and deduplicates context files from a list of paths.
-func loadContextFiles(paths []string, store *config.ConfigStore) map[string][]ContextFile {
-	files := map[string][]ContextFile{}
+// loadContextFiles loads and deduplicates context files from a list of
+// paths. The result follows the configured order, since any reordering
+// changes the system prompt and busts the provider's prompt cache.
+func loadContextFiles(paths []string, store *config.ConfigStore) []ContextFile {
+	seen := map[string]bool{}
+	var out []ContextFile
 	for _, pth := range paths {
 		expanded := ExpandPath(pth, store)
-		pathKey := strings.ToLower(expanded)
-		if _, ok := files[pathKey]; ok {
-			continue
+		if key := strings.ToLower(expanded); !seen[key] {
+			seen[key] = true
+			out = append(out, processContextPath(expanded, store)...)
 		}
-		files[pathKey] = processContextPath(expanded, store)
 	}
-	return files
+	return out
 }
 
 func (p *Prompt) promptData(ctx context.Context, provider, model string, store *config.ConfigStore) (PromptDat, error) {
@@ -233,9 +235,6 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 	platform := cmp.Or(p.platform, runtime.GOOS)
 
 	cfg := store.Config()
-	contextFiles := loadContextFiles(cfg.Options.ContextPaths, store)
-	globalContextFiles := loadContextFiles(cfg.Options.GlobalContextPaths, store)
-
 	// Discover and load skills metadata.
 	var availSkillXML string
 
@@ -263,30 +262,16 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 	// Deduplicate: user skills override builtins with the same name.
 	allSkills = skills.Deduplicate(allSkills)
 
-	// Filter out disabled skills.
-	allSkills = skills.Filter(allSkills, cfg.Options.DisabledSkills)
-
-	// Apply repository-scoped toggle overrides on top: repo-disabled
-	// skills hide too, and config-disabled skills with a repository
-	// enabled override come back for this repository.
+	// Filter out disabled skills. Repository-scoped overrides merge into
+	// the config list: repo-disabled skills hide even without a config
+	// entry, and a repo-enabled override restores a config-disabled
+	// skill unless the repository also disables it.
+	disabled := cfg.Options.DisabledSkills
 	if p.skillOverrides != nil {
 		repoDisabled, repoEnabled := p.skillOverrides(ctx)
-		effective := make(map[string]bool, len(repoDisabled))
-		for _, name := range repoDisabled {
-			effective[name] = true
-		}
-		for _, name := range repoEnabled {
-			delete(effective, name)
-		}
-		if len(effective) > 0 {
-			disabled := make([]string, 0, len(effective))
-			for name := range effective {
-				disabled = append(disabled, name)
-			}
-			slices.Sort(disabled)
-			allSkills = skills.Filter(allSkills, disabled)
-		}
+		disabled = skills.EffectiveDisabled(disabled, repoDisabled, repoEnabled)
 	}
+	allSkills = skills.Filter(allSkills, disabled)
 
 	if len(allSkills) > 0 {
 		availSkillXML = skills.ToPromptXML(allSkills)
@@ -304,6 +289,9 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 		AvailSkillXML: availSkillXML,
 		CanWrite:      p.canWrite,
 		ToolNames:     p.toolNames,
+
+		ContextFiles:       loadContextFiles(cfg.Options.ContextPaths, store),
+		GlobalContextFiles: loadContextFiles(cfg.Options.GlobalContextPaths, store),
 	}
 	if isGit && p.needsGitStatus {
 		var err error
@@ -313,12 +301,6 @@ func (p *Prompt) promptData(ctx context.Context, provider, model string, store *
 		}
 	}
 
-	for _, files := range contextFiles {
-		data.ContextFiles = append(data.ContextFiles, files...)
-	}
-	for _, files := range globalContextFiles {
-		data.GlobalContextFiles = append(data.GlobalContextFiles, files...)
-	}
 	return data, nil
 }
 

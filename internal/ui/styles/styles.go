@@ -425,7 +425,7 @@ type Styles struct {
 		ContentLineNumber lipgloss.Style // Line numbers in code
 
 		// State message styles
-		StateWaiting   lipgloss.Style // "Waiting for tool response..."
+		StateWaiting   lipgloss.Style // "Requesting permission..."
 		StateCancelled lipgloss.Style // "Canceled."
 
 		// Error styles
@@ -803,13 +803,16 @@ func ChromaEntries(c *ansi.Chroma) chroma.StyleEntries {
 // passed to the attachments renderer as a unit so adding a style does not
 // mean touching every construction site.
 type AttachmentStyles struct {
-	Normal   lipgloss.Style
-	Image    lipgloss.Style
-	Text     lipgloss.Style
-	Skill    lipgloss.Style
-	Remove   lipgloss.Style
-	Deleting lipgloss.Style
-	More     lipgloss.Style // "N more…" hint for chips that didn't fit
+	Normal      lipgloss.Style
+	Focused     lipgloss.Style // Name of the chip under the pointer or selected with the keyboard.
+	Image       lipgloss.Style
+	Text        lipgloss.Style
+	Skill       lipgloss.Style
+	IconFocused lipgloss.Style // Colors of a highlighted chip's icon.
+	Remove      lipgloss.Style
+	RemoveHover lipgloss.Style // Remove button under the pointer.
+	Deleting    lipgloss.Style
+	More        lipgloss.Style // "N more…" hint for chips that didn't fit
 }
 
 // DialogHelpStyles returns the styles for dialog help.
