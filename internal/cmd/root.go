@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime/debug"
 	"slices"
 	"strconv"
 	"strings"
@@ -93,6 +94,7 @@ func init() {
 
 	rootCmd.AddCommand(
 		runCmd,
+		acpCmd,
 		dirsCmd,
 		projectsCmd,
 		updateProvidersCmd,
@@ -110,6 +112,11 @@ var rootCmd = &cobra.Command{
 	Short: "A terminal-first AI assistant for software development",
 	Long:  "A glamorous, terminal-first AI assistant for software development and adjacent tasks",
 	PersistentPreRunE: func(cmd *cobra.Command, _ []string) error {
+		// The root command without a terminal only prints a hint and exits.
+		// cmd.Root() stands in for rootCmd, which can't refer to itself.
+		if cmd == serverCmd || cmd == cmd.Root() && hasTerminal(term.IsTerminal, os.Stdin.Fd(), os.Stdout.Fd()) {
+			setSoftMemoryLimit(os.Getenv, debug.SetMemoryLimit, trackMemoryLimit)
+		}
 		if clean, _ := cmd.Flags().GetBool("clean"); clean {
 			if err := startClean(); err != nil {
 				return err
@@ -348,9 +355,7 @@ func Execute() {
 	)
 	code := signalExitCode(ctx)
 	stop()
-	if cleanDir != "" {
-		_ = os.RemoveAll(cleanDir)
-	}
+	removeCleanDir()
 	switch {
 	case code != 0:
 		// A signal is not a failure worth printing; exit like a shell would.
@@ -677,7 +682,7 @@ func connectToServer(cmd *cobra.Command) (*client.Client, *proto.Workspace, func
 		return nil, nil, nil, err
 	}
 
-	c, err := client.NewClient(cwd, hostURL.Scheme, hostURL.Host)
+	c, err := newClient(cwd, hostURL)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -724,6 +729,19 @@ func connectToServer(cmd *cobra.Command) (*client.Client, *proto.Workspace, func
 	// workspaces this process created but never learned the ID of.
 	cleanup := func() { sayGoodbye(c, ws.ID) }
 	return c, ws, cleanup, nil
+}
+
+// newClient returns a client for the server at hostURL. Over TCP it sends the
+// token in the environment, if there is one.
+func newClient(path string, hostURL *url.URL) (*client.Client, error) {
+	c, err := client.NewClient(path, hostURL.Scheme, hostURL.Host)
+	if err != nil {
+		return nil, err
+	}
+	if server.IsTCP(hostURL) {
+		c.SetToken(strings.TrimSpace(os.Getenv(config.ServerTokenEnv)))
+	}
+	return c, nil
 }
 
 // goodbyeTimeout bounds the goodbye a command sends the server on exit. The

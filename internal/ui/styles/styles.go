@@ -34,7 +34,8 @@ const (
 	// CodespanPadding is the padding rendered around inline code spans in
 	// markdown. It displays identically to the blank padding it replaced,
 	// but selection copies recognize it and turn it back into the original
-	// backticks (see list.HighlightContent).
+	// backticks (see list.HighlightContent). It never reaches the terminal,
+	// which gets plain spaces instead (see common.BlankCodespanPadding).
 	//
 	// It is a no-break space tagged with the text-presentation variation
 	// selector (U+FE0E): the pair is a single one-cell grapheme that
@@ -260,9 +261,8 @@ type Styles struct {
 	// tool-call pending, CLI generating, startup).
 	WorkingGradFromColor color.Color
 	WorkingGradToColor   color.Color
-	WorkingLabelColor    color.Color // Label text color next to the indicator
+	WorkingLabelColor    color.Color // Label text color next to every working spinner
 	WorkingTimerColor    color.Color // Elapsed timer suffix color
-	ThinkingLabelColor   color.Color // Label text color for thinking/summarizing spinners
 	CanceledLabelColor   color.Color // Label text color for canceled prompts
 
 	// Section Title

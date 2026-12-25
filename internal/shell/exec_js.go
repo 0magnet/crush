@@ -5,6 +5,7 @@ package shell
 import (
 	"context"
 	"fmt"
+	"os/exec"
 	"syscall/js"
 	"time"
 
@@ -64,4 +65,10 @@ func processGroupExecHandler(killTimeout time.Duration) interp.ExecHandlerFunc {
 		}
 		return nil
 	}
+}
+
+// runProcessGroup runs cmd through os/exec, which starts nothing under
+// js/wasm, so its callers see the error they get when git is missing.
+func runProcessGroup(_ context.Context, cmd *exec.Cmd, _ time.Duration) error {
+	return cmd.Run() //nolint:wrapcheck
 }
